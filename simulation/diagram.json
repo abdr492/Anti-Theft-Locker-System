@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "author": "Antigravity",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": -150,
+      "left": 150,
+      "attrs": { "pins": "i2c" }
+    },
+    { "type": "wokwi-membrane-keypad", "id": "keypad", "top": 50, "left": 200, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servo", "top": 150, "left": -150, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "buzzer", "top": -50, "left": -150, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "led_green",
+      "top": -100,
+      "left": -100,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_red",
+      "top": -100,
+      "left": -50,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -50,
+      "left": -100,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": -50,
+      "left": -50,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "lcd:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "lcd:VCC", "esp:5V", "red", [ "v0" ] ],
+    [ "lcd:SDA", "esp:21", "green", [ "v0" ] ],
+    [ "lcd:SCL", "esp:22", "yellow", [ "v0" ] ],
+    [ "keypad:R1", "esp:13", "green", [ "v0" ] ],
+    [ "keypad:R2", "esp:12", "green", [ "v0" ] ],
+    [ "keypad:R3", "esp:14", "green", [ "v0" ] ],
+    [ "keypad:R4", "esp:27", "green", [ "v0" ] ],
+    [ "keypad:C1", "esp:26", "blue", [ "v0" ] ],
+    [ "keypad:C2", "esp:25", "blue", [ "v0" ] ],
+    [ "keypad:C3", "esp:33", "blue", [ "v0" ] ],
+    [ "keypad:C4", "esp:32", "blue", [ "v0" ] ],
+    [ "servo:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "servo:V+", "esp:5V", "red", [ "v0" ] ],
+    [ "servo:PWM", "esp:15", "orange", [ "v0" ] ],
+    [ "buzzer:2", "esp:GND.3", "black", [ "v0" ] ],
+    [ "buzzer:1", "esp:4", "purple", [ "v0" ] ],
+    [ "led_green:C", "r1:1", "black", [ "v0" ] ],
+    [ "r1:2", "esp:GND.3", "black", [ "v0" ] ],
+    [ "led_green:A", "esp:2", "green", [ "v0" ] ],
+    [ "led_red:C", "r2:1", "black", [ "v0" ] ],
+    [ "r2:2", "esp:GND.3", "black", [ "v0" ] ],
+    [ "led_red:A", "esp:16", "red", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

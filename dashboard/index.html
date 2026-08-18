@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cyber-Vault SOC | Anti-Theft Locker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --text: #FFFFFF;
+      --muted: #A78BFA;
+      --accent: #00FFCC; 
+      --danger: #FF0055; 
+      --primary: #7C3AED;
+      --lcd-bg: rgba(0, 20, 10, 0.6);
+      --lcd-text: #00FFCC;
+      --radius: 16px;
+    }
+    
+    * { box-sizing: border-box; }
+    
+    /* Full screen app layout */
+    body { 
+      margin: 0; padding: 24px; color: var(--text); font-family: 'Inter', sans-serif; 
+      background: #0B0E14;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px; flex-shrink: 0; }
+    .title { font-size: 1.6rem; font-weight: 700; text-shadow: 0 0 10px rgba(0, 255, 204, 0.3); margin:0;}
+    .title span { color: var(--accent); }
+    
+    .bento-grid { 
+      flex: 1; display: grid; 
+      grid-template-columns: repeat(12, 1fr); 
+      gap: 20px; 
+    }
+    
+    /* --- SOLID NEON CARDS --- */
+    .card { 
+      background: #161C24;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius); padding: 20px; 
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+    .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    
+    /* --- VIRTUAL HARDWARE --- */
+    .sim-panel { grid-column: span 8; display: flex; flex-direction: column; gap: 20px; height: 100%; min-height: 0;}
+    #hardware-card { flex: 1; display: flex; flex-direction: column; justify-content: center; } /* Center hardware vertically */
+    
+    .lcd-screen {
+      background: var(--lcd-bg); padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(0, 255, 204, 0.3); font-family: 'JetBrains Mono', monospace;
+      color: var(--lcd-text); font-size: 1.2rem; min-height: 56px; text-shadow: 0 0 10px rgba(0,255,204,0.8); box-shadow: inset 0 0 20px rgba(0,255,204,0.1);
+      display: flex; flex-direction: column; justify-content: center; margin-bottom: 20px;
+    }
+    
+    .hardware-row { display: flex; gap: 30px; justify-content: center; align-items: center; }
+    .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); width: fit-content; }
+    .key { 
+      width: 54px; height: 54px; background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255,255,255,0.1); 
+      border-radius: 8px; font-size: 1.3rem; font-weight: bold; display: flex; align-items: center; justify-content: center; 
+      cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.5); transition: all 0.1s; 
+    }
+    .key:active { transform: translateY(4px); box-shadow: 0 0 15px var(--accent); background: rgba(0, 255, 204, 0.2); border-color: var(--accent); color: var(--accent); }
+    
+    .modules { display: flex; flex-direction: column; gap: 16px; flex: 1; max-width: 300px; }
+    .rfid-scanner { background: rgba(0,0,0,0.2); border: 2px dashed var(--accent); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; cursor: pointer; transition: all 0.2s; box-shadow: 0 0 15px rgba(0, 255, 204, 0.1); flex: 1;}
+    .rfid-scanner:hover { background: rgba(0, 255, 204, 0.1); box-shadow: 0 0 20px rgba(0, 255, 204, 0.3); }
+    .rfid-icon { font-size: 2rem; margin-bottom: 4px; text-shadow: 0 0 10px var(--accent); }
+    
+    .servo-mech { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 16px; border: 1px solid rgba(255,255,255,0.1); position: relative; overflow: hidden; height: 70px; display: flex; align-items: center; box-shadow: inset 0 0 15px rgba(0,0,0,0.5); }
+    .bolt { width: 60%; height: 24px; background: linear-gradient(90deg, #94A3B8, #FFFFFF); border-radius: 4px; position: absolute; left: 10%; transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: inset 0 -2px 5px rgba(0,0,0,0.5), 0 4px 10px rgba(0,0,0,0.8); }
+    .bolt.unlocked { transform: translateX(50%); background: linear-gradient(90deg, #00FFCC, #4ADE80); box-shadow: 0 0 15px var(--accent); }
+    
+    .indicators { display: flex; gap: 20px; justify-content: center; margin-bottom: 20px;}
+    .led { width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); }
+    .led.green-on { background: var(--accent); box-shadow: 0 0 15px var(--accent), 0 0 30px var(--accent); border-color: #fff; }
+    .led.red-on { background: var(--danger); box-shadow: 0 0 15px var(--danger), 0 0 30px var(--danger); border-color: #fff; }
+    
+    /* --- SOC DASHBOARD --- */
+    .soc-panel { grid-column: span 4; display: flex; flex-direction: column; gap: 20px; height: 100%; min-height: 0; }
+    
+    .status-ring { width: 90px; height: 90px; border-radius: 50%; border: 4px solid var(--muted); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; transition: all 0.3s; background: rgba(0,0,0,0.2); }
+    .status-ring.unlocked { border-color: var(--accent); box-shadow: 0 0 30px rgba(0, 255, 204, 0.4), inset 0 0 15px rgba(0, 255, 204, 0.2); }
+    .status-ring.alarm { border-color: var(--danger); animation: neonPulse 1s infinite; }
+    @keyframes neonPulse { 0% { box-shadow: 0 0 0 0 rgba(255,0,85,0.7), inset 0 0 15px rgba(255,0,85,0.5); } 70% { box-shadow: 0 0 0 20px rgba(255,0,85,0), inset 0 0 15px rgba(255,0,85,0.5); } 100% { box-shadow: 0 0 0 0 rgba(255,0,85,0), inset 0 0 15px rgba(255,0,85,0.5); } }
+    
+    button { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); color: var(--text); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; transition: all 0.2s; backdrop-filter: blur(5px); font-size:0.85rem;}
+    button:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.4); }
+    .btn-danger { background: rgba(255,0,85,0.1); border-color: var(--danger); color: var(--danger); text-shadow: 0 0 5px var(--danger); box-shadow: inset 0 0 10px rgba(255,0,85,0.2); }
+    .btn-danger:hover { background: var(--danger); color: white; box-shadow: 0 0 15px var(--danger); text-shadow: none; }
+    .btn-success { background: rgba(0,255,204,0.1); border-color: var(--accent); color: var(--accent); text-shadow: 0 0 5px var(--accent); box-shadow: inset 0 0 10px rgba(0,255,204,0.2); }
+    .btn-success:hover { background: var(--accent); color: #000; box-shadow: 0 0 15px var(--accent); text-shadow: none; }
+    
+    #logs-card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .log-box { background: rgba(0,0,0,0.4); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; padding: 12px; border-radius: 8px; flex: 1; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
+    .log-row { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; gap: 8px; }
+    .log-time { color: var(--muted); }
+    
+    /* --- CONFIG & ANALYTICS --- */
+    .analytics-panel { grid-column: span 8; min-height: 380px; display: flex; flex-direction: column; }
+    .config-panel { grid-column: span 4; min-height: 380px; display: flex; flex-direction: column;}
+    
+    .input-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .input-group label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600;}
+    .input-group input { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: var(--accent); padding: 10px; border-radius: 6px; font-family: 'JetBrains Mono'; outline: none; transition: all 0.2s; text-shadow: 0 0 5px var(--accent); font-size: 1rem;}
+    .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(0,255,204,0.2); }
+    
+    /* --- TAMPER SHAKE --- */
+    .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; }
+    @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-8px, 0, 0); } 40%, 60% { transform: translate3d(8px, 0, 0); } }
+    
+    /* Custom Scrollbar for logs */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title">Security Operations Center <span>(CYBER-VAULT)</span></div>
+    <div style="font-size: 0.9rem; color: var(--muted); display:flex; align-items:center; gap:16px;">
+      <span id="conn-status" style="color:var(--muted); text-shadow: 0 0 5px var(--muted);">&#9679; LOCAL SIMULATION</span>
+      <button onclick="connectSerial()" id="connect-btn" style="width:auto; padding: 6px 12px; font-size: 0.8rem;">Connect Web Serial</button>
+    </div>
+  </header>
+
+  <div class="bento-grid">
+    
+    <!-- TOP LEFT: VIRTUAL HARDWARE SIMULATOR -->
+    <div class="sim-panel">
+      <div class="card" id="hardware-card">
+        <div class="label">
+          <span>Virtual Hardware Graphic</span>
+          <span style="color:var(--accent); text-shadow: 0 0 5px var(--accent);">Standalone Mode Active</span>
+        </div>
+        
+        <div class="indicators">
+          <div class="led" id="led-green"></div>
+          <div class="led" id="led-red" style="background: var(--danger); box-shadow: 0 0 15px var(--danger), 0 0 30px var(--danger); border-color:#fff;"></div>
+          <div id="buzzer-icon" style="font-size: 1.5rem; opacity: 0.2;">&#128227;</div>
+        </div>
+
+        <div class="lcd-screen" id="lcd-screen">
+          <div id="lcd-l1">Locker Locked</div>
+          <div id="lcd-l2">Enter PIN: </div>
+        </div>
+
+        <div class="hardware-row">
+          <div class="keypad">
+            <div class="key" onclick="pressKey('1')">1</div>
+            <div class="key" onclick="pressKey('2')">2</div>
+            <div class="key" onclick="pressKey('3')">3</div>
+            <div class="key" onclick="pressKey('A')">A</div>
+            <div class="key" onclick="pressKey('4')">4</div>
+            <div class="key" onclick="pressKey('5')">5</div>
+            <div class="key" onclick="pressKey('6')">6</div>
+            <div class="key" onclick="pressKey('B')">B</div>
+            <div class="key" onclick="pressKey('7')">7</div>
+            <div class="key" onclick="pressKey('8')">8</div>
+            <div class="key" onclick="pressKey('9')">9</div>
+            <div class="key" onclick="pressKey('C')">C</div>
+            <div class="key" onclick="pressKey('*')">*</div>
+            <div class="key" onclick="pressKey('0')">0</div>
+            <div class="key" style="font-size: 0.8rem;" onclick="pressKey('#')">ENT</div>
+            <div class="key" onclick="pressKey('D')">D</div>
+          </div>
+          
+          <div class="modules">
+            <div class="rfid-scanner" onclick="scanRFID()">
+              <div class="rfid-icon">&#128179;</div>
+              <div style="font-size:0.8rem; font-weight:600; color:var(--accent); text-shadow: 0 0 5px var(--accent);">TAP RFID CARD</div>
+            </div>
+            
+            <button class="btn-danger" style="padding: 12px; font-size:1rem; text-shadow:0 0 5px var(--danger);" onclick="simulateTamper()">⚠️ SIMULATE TAMPER</button>
+            
+            <div class="servo-mech">
+              <div style="position:absolute; left:10px; color:rgba(255,255,255,0.3); font-size:0.7rem; font-weight:bold; writing-mode:vertical-rl; transform:rotate(180deg);">SERVO</div>
+              <div class="bolt" id="servo-bolt"></div>
+              <div style="position:absolute; right:15px; width:20px; height:40px; border:2px solid rgba(255,255,255,0.2); border-left:none; border-radius: 0 8px 8px 0; background:rgba(0,0,0,0.5);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- TOP RIGHT: SOC DATA PANEL -->
+    <div class="soc-panel">
+      <!-- Status -->
+      <div class="card" style="text-align: center;">
+        <div class="label" style="text-align: left;">Security Status</div>
+        <div id="soc-ring" class="status-ring">
+          <svg id="soc-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted);"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <div id="soc-text" style="font-size: 1.6rem; font-weight: bold; letter-spacing: 2px;">LOCKED</div>
+      </div>
+      
+      <!-- Overrides -->
+      <div class="card">
+        <div class="label" style="margin-bottom: 10px;">Admin Overrides</div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-success" onclick="executeOverride('UNLOCK')">FORCE UNLOCK</button>
+          <button onclick="executeOverride('LOCK')">FORCE LOCK</button>
+        </div>
+        <button class="btn-danger" style="margin-top:10px;" onclick="executeOverride('SILENCE')">SILENCE ALARM</button>
+      </div>
+      
+      <!-- Logs (Flex stretch to fill height) -->
+      <div class="card" id="logs-card">
+        <div class="label" style="margin-bottom: 8px;">Access Event Logs</div>
+        <div class="log-box" id="log-box"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM LEFT: ANALYTICS PANEL -->
+    <div class="card analytics-panel">
+      <div class="label" style="margin-bottom: 5px;">Security Analytics (7 Days)</div>
+      <div style="position: relative; flex: 1; width: 100%;">
+        <canvas id="analyticsChart"></canvas>
+      </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: CONFIG PANEL -->
+    <div class="card config-panel">
+      <div class="label" style="margin-bottom: 5px;">Live Configuration</div>
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+        <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+          <div style="font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;">Change Master PIN</div>
+          <div style="display:flex; gap: 6px; margin-top: 6px;">
+            <input type="password" id="old-pin" placeholder="Old PIN" maxlength="4" style="width: 30%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: var(--accent); padding: 10px; border-radius: 6px; font-family: 'JetBrains Mono'; outline: none; text-align: center; font-size: 1rem;">
+            <input type="password" id="new-pin" placeholder="New PIN" maxlength="4" style="width: 30%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: var(--accent); padding: 10px; border-radius: 6px; font-family: 'JetBrains Mono'; outline: none; text-align: center; font-size: 1rem;">
+            <button class="btn-success" onclick="changePinSecurely()" style="width: 40%; padding: 10px; font-size: 0.9rem; font-weight: bold; border-radius: 6px;">UPDATE</button>
+          </div>
+        </div>
+        
+        <div class="input-group" style="margin-bottom: 0;">
+          <label>Authorized RFID UID</label>
+          <input type="text" id="config-rfid" value="45 28 89 AB" onchange="updateConfig()">
+        </div>
+      </div>
+    </div>
+    
+  </div>
+
+  <script>
+    // --- AUDIO SYNTHESIZER ---
+    let audioCtx = null; let sirenOsc = null; let sirenInterval = null;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+    function playBeep() {
+      initAudio(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+    }
+    function playServo() {
+      initAudio(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.5);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    }
+    function startSiren() {
+      if (sirenOsc) return; initAudio(); sirenOsc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+      sirenOsc.type = 'square'; gain.gain.value = 0.05; sirenOsc.connect(gain); gain.connect(audioCtx.destination); sirenOsc.start();
+      let high = false;
+      sirenInterval = setInterval(() => { sirenOsc.frequency.setValueAtTime(high ? 800 : 1200, audioCtx.currentTime); high = !high; }, 250);
+    }
+    function stopSiren() { if (sirenOsc) { sirenOsc.stop(); sirenOsc = null; clearInterval(sirenInterval); } }
+
+    // --- VIRTUAL SIMULATOR JS ENGINE ---
+    let CORRECT_PIN = "1234"; let AUTHORIZED_RFID = "45 28 89 AB";
+    let simState = { isLocked: true, alarmActive: false, inputBuffer: "", failedAttempts: 0, isHardwareConnected: false };
+
+    function updateConfig() { AUTHORIZED_RFID = document.getElementById('config-rfid').value; addLog("System", "RFID Configuration updated."); }
+
+    function changePinSecurely() {
+      const oldP = document.getElementById('old-pin').value;
+      const newP = document.getElementById('new-pin').value;
+      
+      if (oldP === CORRECT_PIN) {
+        if (newP.length === 4) {
+          CORRECT_PIN = newP;
+          addLog("Admin", "Master PIN changed successfully.");
+          document.getElementById('old-pin').value = '';
+          document.getElementById('new-pin').value = '';
+        } else {
+          addLog("Admin", "New PIN must be exactly 4 digits.", true);
+        }
+      } else {
+        addLog("Security", "Failed to change PIN. Incorrect Old PIN.", true);
+        simState.failedAttempts++;
+        if (simState.failedAttempts >= 3) {
+           simState.alarmActive = true; 
+           addLog("Security", "ALARM TRIGGERED - Max Attempts!", true);
+           updateVirtualHardwareUI();
+        }
+      }
+    }
+
+    function updateVirtualHardwareUI() {
+      document.getElementById('lcd-l1').innerText = simState.alarmActive ? "ALARM TRIGGERED!" : (simState.isLocked ? "Locker Locked" : "Access Granted!");
+      let l2 = "";
+      if (simState.alarmActive) l2 = "Unauthorized!";
+      else if (!simState.isLocked) l2 = "Locker OPEN";
+      else if (simState.inputBuffer.length > 0) l2 = "PIN: " + "*".repeat(simState.inputBuffer.length);
+      else l2 = "Enter PIN:";
+      document.getElementById('lcd-l2').innerText = l2;
+      
+      document.getElementById('led-green').className = `led ${!simState.isLocked && !simState.alarmActive ? 'green-on' : ''}`;
+      document.getElementById('led-red').className = `led ${simState.isLocked || simState.alarmActive ? 'red-on' : ''}`;
+      document.getElementById('buzzer-icon').style.opacity = simState.alarmActive ? '1' : '0.2';
+      document.getElementById('buzzer-icon').style.color = simState.alarmActive ? 'var(--danger)' : '';
+      if(simState.alarmActive) document.getElementById('buzzer-icon').style.textShadow = '0 0 10px var(--danger)';
+      else document.getElementById('buzzer-icon').style.textShadow = 'none';
+      
+      const bolt = document.getElementById('servo-bolt');
+      if (simState.isLocked) bolt.classList.remove('unlocked');
+      else { if (!bolt.classList.contains('unlocked')) playServo(); bolt.classList.add('unlocked'); }
+      
+      const ring = document.getElementById('soc-ring'); const text = document.getElementById('soc-text'); const icon = document.getElementById('soc-icon');
+      ring.className = 'status-ring';
+      if (simState.alarmActive) {
+        ring.classList.add('alarm');
+        text.innerText = "ALARM!"; text.style.color = "var(--danger)"; icon.style.color = "var(--danger)";
+        icon.innerHTML = `<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>`;
+        startSiren();
+      } else if (!simState.isLocked) {
+        ring.classList.add('unlocked');
+        text.innerText = "UNLOCKED"; text.style.color = "var(--accent)"; icon.style.color = "var(--accent)"; text.style.textShadow = "0 0 10px rgba(0,255,204,0.5)";
+        icon.innerHTML = `<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>`;
+        stopSiren();
+      } else {
+        text.innerText = "LOCKED"; text.style.color = "var(--text)"; icon.style.color = "var(--muted)"; text.style.textShadow = "none";
+        icon.innerHTML = `<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>`;
+        stopSiren();
+      }
+    }
+
+    function addLog(source, message, isAlert=false) {
+      const box = document.getElementById('log-box'); const time = new Date().toLocaleTimeString([], {hour12: false});
+      const color = isAlert ? "color:var(--danger); font-weight:bold; text-shadow:0 0 5px var(--danger);" : "color:#E2E8F0;";
+      box.innerHTML = `<div class="log-row"><span class="log-time">[${time}]</span><span style="${color}">[${source}] ${message}</span></div>` + box.innerHTML;
+    }
+
+    function recordAnalytics(success) { if(success) chartData.success[6]++; else chartData.failed[6]++; analyticsChart.update(); }
+
+    function pressKey(key) {
+      playBeep(); if (simState.alarmActive || simState.isHardwareConnected) return;
+      if (key === '*') { simState.inputBuffer = ""; if (!simState.isLocked) { simState.isLocked = true; addLog("User", "Manually Locked via Keypad"); }
+      } else if (key === '#') {
+        if (simState.inputBuffer === CORRECT_PIN) { simState.isLocked = false; simState.failedAttempts = 0; addLog("Auth", "Access Granted (PIN)"); recordAnalytics(true);
+        } else {
+          simState.failedAttempts++; addLog("Auth", `Failed PIN Attempt (${simState.failedAttempts}/3)`, true); recordAnalytics(false);
+          if (simState.failedAttempts >= 3) { simState.alarmActive = true; addLog("Security", "ALARM TRIGGERED - Max Attempts!", true); }
+        }
+        simState.inputBuffer = "";
+      } else { if (simState.inputBuffer.length < 4) simState.inputBuffer += key; }
+      updateVirtualHardwareUI();
+    }
+
+    function scanRFID() {
+      playBeep(); if (simState.alarmActive || simState.isHardwareConnected) return;
+      const uid = document.getElementById('config-rfid').value; 
+      if (uid === AUTHORIZED_RFID) { simState.isLocked = false; simState.failedAttempts = 0; addLog("Auth", `Access Granted (RFID: ${uid})`); recordAnalytics(true);
+      } else {
+        simState.failedAttempts++; addLog("Auth", `Failed RFID Attempt (${simState.failedAttempts}/3)`, true); recordAnalytics(false);
+        if (simState.failedAttempts >= 3) simState.alarmActive = true;
+      }
+      updateVirtualHardwareUI();
+    }
+
+    function simulateTamper() {
+      initAudio(); if (simState.isHardwareConnected) return;
+      const hwCard = document.getElementById('hardware-card'); hwCard.classList.add('shake'); setTimeout(() => hwCard.classList.remove('shake'), 2000);
+      simState.alarmActive = true; simState.isLocked = true; addLog("Security", "VIBRATION SENSOR TRIGGERED! Tamper detected.", true);
+      updateVirtualHardwareUI(); recordAnalytics(false);
+    }
+
+    async function executeOverride(cmd) {
+      playBeep(); if (simState.isHardwareConnected && writer) { await writer.write(new TextEncoder().encode(`CMD_${cmd}\n`)); return; }
+      addLog("Admin", `Executed Virtual Override: ${cmd}`);
+      if (cmd === 'UNLOCK') { simState.isLocked = false; simState.alarmActive = false; simState.failedAttempts = 0; } 
+      else if (cmd === 'LOCK') { simState.isLocked = true; } 
+      else if (cmd === 'SILENCE') { simState.alarmActive = false; simState.failedAttempts = 0; simState.isLocked = true; document.getElementById('hardware-card').classList.remove('shake'); }
+      updateVirtualHardwareUI();
+    }
+
+    // --- WEB SERIAL ---
+    let port, writer;
+    async function connectSerial() {
+      try {
+        port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 });
+        simState.isHardwareConnected = true;
+        document.getElementById('conn-status').innerHTML = '<span style="color:var(--accent); text-shadow:0 0 5px var(--accent);">&#9679; HARDWARE SYNCED</span>';
+        document.getElementById('connect-btn').innerText = 'Disconnect'; addLog("System", "Hardware connection established. Virtual inputs locked.");
+        writer = port.writable.getWriter(); const decoder = new TextDecoderStream(); port.readable.pipeTo(decoder.writable); const reader = decoder.readable.getReader();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read(); if (done) break;
+          buffer += value; let lines = buffer.split('\n');
+          for (let i = 0; i < lines.length - 1; i++) parseData(lines[i]);
+          buffer = lines[lines.length - 1];
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function parseData(jsonString) {
+      try {
+        const data = JSON.parse(jsonString);
+        if (data.event === 'status') { simState.isLocked = data.state === 'LOCKED'; simState.alarmActive = false; addLog("HW", data.message);
+        } else if (data.event === 'access_granted') { simState.isLocked = false; simState.alarmActive = false; addLog("HW Auth", data.message); recordAnalytics(true);
+        } else if (data.event === 'access_denied') { addLog("HW Auth", data.message, true); recordAnalytics(false);
+        } else if (data.event === 'alarm') { simState.alarmActive = true; simState.isLocked = true; addLog("HW Security", data.message, true); recordAnalytics(false); }
+        updateVirtualHardwareUI();
+      } catch (e) { } 
+    }
+
+    // --- CHART JS ---
+    const ctx = document.getElementById('analyticsChart').getContext('2d');
+    let chartData = { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'], success: [12, 19, 14, 15, 22, 5, 0], failed: [1, 0, 2, 0, 4, 1, 0] };
+    Chart.defaults.color = '#A78BFA'; Chart.defaults.font.family = 'Inter';
+    let analyticsChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: chartData.labels, datasets: [ { label: 'Authorized Access', data: chartData.success, backgroundColor: '#00FFCC', borderRadius: 4, barPercentage: 0.6 }, { label: 'Failed Attempts', data: chartData.failed, backgroundColor: '#FF0055', borderRadius: 4, barPercentage: 0.6 } ] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: 'rgba(255,255,255,0.05)' } }, y: { grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { labels: { color: '#FFFFFF', font: {weight: 'bold'} } } } }
+    });
+
+    addLog("System", "Cyber-Vault Initialized."); updateVirtualHardwareUI();
+  </script>
+</body>
+</html>
